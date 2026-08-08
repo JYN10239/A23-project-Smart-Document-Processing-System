@@ -1,0 +1,2023 @@
+{
+  "name": "workflow1",
+  "nodes": [
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "545cdd3c-65ef-46c7-aecf-78a86ae45250",
+                    "leftValue": "={{ $json.fileType }}",
+                    "rightValue": "Excel",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Excel"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "dc930a63-2dbb-4cd6-b839-809d01c5844a",
+                    "leftValue": "={{ $json.fileType }}",
+                    "rightValue": "Docx",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Docx"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7adc9af8-4858-462a-85d1-7897efb9f748",
+                    "leftValue": "={{ $json.fileType }}",
+                    "rightValue": "TXT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TXT"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "26a2b8e5-9192-4b35-a7a4-f0cd7174ca72",
+                    "leftValue": "={{ $json.fileType }}",
+                    "rightValue": "md",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "md"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        9120,
+        13872
+      ],
+      "id": "d26e0f30-3a4e-4597-a60d-c1aaa6781991",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "content": "## 分拣员\n* 将文件分为五种",
+        "height": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8784,
+        13728
+      ],
+      "typeVersion": 1,
+      "id": "bb1b297a-1055-480f-9248-24d5eb8d492c",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nconst returnItems = [];\nconst items = $input.all();\n\n// 遍历所有的输入项（通常从 Webhook 过来只有 1 项）\nfor (const item of items) {\n    const binaryData = item.binary;\n    \n    // 如果没有文件，直接跳过\n    if (!binaryData) continue;\n\n    // 遍历这个包裹里的每一个文件（如 files_0, files_1...）\n    for (const key of Object.keys(binaryData)) {\n        const fileObj = binaryData[key];\n        const fileName = fileObj.fileName || \"unknown\";\n        \n        // 提取后缀名并转为小写\n        const ext = fileName.split('.').pop().toLowerCase();\n\n        // 核心逻辑：给文件打上标准化的类型标签，精确匹配你 Switch 节点的分支名\n        let fileType = \"unknown\";\n        if (['xlsx', 'xls'].includes(ext)) {\n            fileType = 'Excel';\n        } else if (['docx', 'doc'].includes(ext)) {\n            fileType = 'Docx';\n        } else if (['txt'].includes(ext)) {\n            fileType = 'TXT';\n        } else if (['md'].includes(ext)) {\n            fileType = 'md';\n        }\n\n        // 把每一个文件打包成一个独立的 Item 往下传\n        returnItems.push({\n            json: {\n                fileName: fileName,\n                fileExtension: ext,\n                fileType: fileType  // 这个是给 Switch 用的核心标签\n            },\n            binary: {\n                // 【架构师细节】将所有不可控的 key 统一重命名为 'data'\n                // 这样下游所有的提取节点，只需要去找 'data' 即可，绝不会报错\n                data: fileObj \n            }\n        });\n    }\n}\n\nreturn returnItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8880,
+        13904
+      ],
+      "id": "f5d54701-f300-4a4d-b92b-7f72d77f9233",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/parse_document",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        10560,
+        12816
+      ],
+      "id": "bdbe46c8-f816-4e6f-ae5c-3e6bcea2259a",
+      "name": "excel_pandas_API1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/parse_document",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        9792,
+        13760
+      ],
+      "id": "0a9e714a-eeed-4f5b-8a6c-801bb4a190b1",
+      "name": "docx_expert_API1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "02a7dc57-88c3-45fd-b934-b9323c304191",
+              "leftValue": "={{ $json.tables.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10560,
+        12960
+      ],
+      "id": "5c973b03-c285-4af9-92ae-2ead511ce8a8",
+      "name": "表格数组是否为空2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst tables = item.tables || [];\nconst result = [];\n\n// 1. 遍历 Word 文档里的每一个表格\nfor (let t = 0; t < tables.length; t++) {\n  const table = tables[t];\n  \n  // 如果表格连两行都没有（没有表头+数据），直接跳过\n  if (table.length < 2) continue; \n\n  // 2. 假设第一行是表头（属性 Attribute）\n  const headers = table[0];\n\n  // 3. 从第二行开始遍历真实数据\n  for (let r = 1; r < table.length; r++) {\n    const row = table[r];\n    \n    // 👑 核心规则：强行把第一列当做实体 (Entity)\n    const entity = row[0]; \n\n    // 从第二列开始，拆成属性和值\n    for (let c = 1; c < headers.length; c++) {\n      const attribute = headers[c];\n      const value = row[c];\n\n      // 过滤空值\n      if (value && String(value).trim() !== \"\") {\n        result.push({\n          json: {\n            entity: String(entity).trim(),\n            attribute: String(attribute).trim(),\n            value: String(value).trim(),\n            source_table: `表格 ${t + 1}` // 架构师小巧思：记录一下它来自第几个表格\n          }\n        });\n      }\n    }\n  }\n}\n\n// 4. 将拆解好的所有三元组输出，准备进入后方的 Loop 节点！\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11024,
+        13088
+      ],
+      "id": "fdaf6649-044b-4a8a-b534-f3f76bee37fa",
+      "name": "字典变成三元组2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取输入对象\nconst input = $input.first().json;\n// 提取 data 数组（如果不存在则设为空数组）\nconst dataArray = input.data || [];\n// 将每个元素作为独立 item 输出\nreturn dataArray.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11728,
+        12816
+      ],
+      "id": "f10c1d7f-7a2b-441d-be6e-0194f0d7cbe0",
+      "name": "字典变成三元组4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8edb1137-dd82-4481-b138-8a038df75aa5",
+              "leftValue": "={{ $json.images.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10560,
+        13312
+      ],
+      "id": "91214fa4-18f6-4bac-bd3e-6aad598803d0",
+      "name": "图片数组是否为空1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 核心修复：修改读取路径为标准的 choices[0].message.content\n// 我们使用可选链 ?. 来防止路径不存在时直接报错崩溃\nconst llmReply = $json.choices?.[0]?.message?.content || \"\";\n\nif (!llmReply) {\n    // 如果真的没拿到内容，输出一个空的结果，防止下游报错\n    return {\n        json: {\n            status: \"error\",\n            message: \"大模型未返回有效内容\"\n        }\n    };\n}\n\ntry {\n    // 2. 清理 Markdown 标记\n    const cleanJsonStr = llmReply\n        .replace(/```json/g, \"\")\n        .replace(/```/g, \"\")\n        .trim();\n\n    // 3. 转换成真正的 JSON 对象\n    const extractedData = JSON.parse(cleanJsonStr);\n\n    // 4. 输出标准格式\n    return {\n        json: {\n            data_type: \"image_extraction\",\n            extracted_info: extractedData\n        }\n    };\n} catch (error) {\n    // 5. 如果 JSON 解析失败（比如大模型返回了乱码），返回原始文本供排查\n    return {\n        json: {\n            data_type: \"image_extraction\",\n            error: \"JSON 解析失败\",\n            raw_content: llmReply\n        }\n    };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10848,
+        13520
+      ],
+      "id": "4a6e20e3-73b4-46c2-951b-d6703513860a",
+      "name": "转成三元组1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $input.first().json.text || \"\";\n\nif (!text.trim()) return [];\n\nconst MAX_CHARS = 1500;       // 每块最大字符数（可调整）\nconst OVERLAP_SENTENCES = 2; // 相邻块重叠的句子数量\n\n// 1. 按段落分割（两个及以上换行符）\nlet paragraphs = text.split(/\\n\\s*\\n/).filter(p => p.trim().length > 0);\nif (paragraphs.length <= 1) {\n  // 退回到按单个换行符分割\n  paragraphs = text.split(/\\n/).filter(p => p.trim().length > 0);\n}\n\n// 2. 按句子分割函数（句号、感叹号、问号）\nfunction splitSentences(para) {\n  const pattern = /[^。！？!?]+[。！？!?]/g;\n  const matches = para.match(pattern);\n  if (!matches) return [para];\n  return matches.map(s => s.trim()).filter(s => s.length > 0);\n}\n\n// 3. 分块处理（带重叠）\nlet chunks = [];\nlet sentencesBuffer = [];  // 当前块的句子列表\nlet currentLength = 0;\n\nfor (let para of paragraphs) {\n  if (!para.trim()) continue;\n  const sentences = splitSentences(para);\n  \n  for (let sent of sentences) {\n    const sentLen = sent.length;\n    if (currentLength + sentLen > MAX_CHARS && sentencesBuffer.length > 0) {\n      // 保存当前块\n      chunks.push(sentencesBuffer.join(''));\n      // 重叠：保留最后 OVERLAP_SENTENCES 个句子\n      const overlap = Math.min(OVERLAP_SENTENCES, sentencesBuffer.length);\n      sentencesBuffer = sentencesBuffer.slice(-overlap);\n      currentLength = sentencesBuffer.reduce((sum, s) => sum + s.length, 0);\n    }\n    sentencesBuffer.push(sent);\n    currentLength += sentLen;\n  }\n}\nif (sentencesBuffer.length > 0) {\n  chunks.push(sentencesBuffer.join(''));\n}\n\n// 4. 输出格式与原代码完全一致\nreturn chunks.map((chunkText, index) => ({\n  json: {\n    chunk_index: index + 1,\n    chunk_text: chunkText\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10864,
+        13840
+      ],
+      "id": "4ffb2ca2-f88f-434c-ae57-f1c84ef22727",
+      "name": "长文本切块函数：切块需要保证一句话是读完了的3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是一个专业的数据结构化专家。请从以下给定的文本块中，提取出核心的实体、属性以及对应的值。\n\n⚠️ 严格要求：\n1. 必须以纯 JSON 数组的形式输出。\n2. 不要带有任何 Markdown 标记（如 ```json），不要带有任何解释性废话。\n3. 如果文本中没有有价值的信息，请返回空的数组 []。\n4. 保留原文表述，如“6,680.60 亿元”等保留原文表述，不能省去末尾0\n\n⚠️ 禁令（如有违反，系统将崩溃）：\n1. 只准输出 JSON 数组，禁止任何开场白、解释或总结。\n2. 禁止使用 Markdown 代码块（即不要 ```json ）。\n3. 必须包含字段：entity, attribute, value。\n\nJSON 输出格式模板：\n[\n  {\n    \"entity\": \"张三公司\",\n    \"attribute\": \"注册资本\",\n    \"value\": \"100万\"\n  }\n]\n\n待提取的文本内容如下：\n{\n  \"chunk_text\": \"{{ $json.chunk_text }}\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        11200,
+        13872
+      ],
+      "id": "a4680b99-89aa-4feb-a7dc-e8245c3b3ec1",
+      "name": "三元组输出，填prompt,读取的内容3"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen-plus",
+          "mode": "list",
+          "cachedResultName": "qwen-plus"
+        },
+        "builtInTools": {},
+        "options": {
+          "timeout": 1200000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        11072,
+        13968
+      ],
+      "id": "b2e1849b-a035-4df8-a2fd-5f59ffbe4376",
+      "name": "qwen-plus填密钥3",
+      "credentials": {
+        "openAiApi": {
+          "id": "ZcyoZWkvVOHSp9IG",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/parse_document",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        9792,
+        14464
+      ],
+      "id": "0222c92e-803b-4e5b-982f-3997ed26acc1",
+      "name": "md解析API1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 获取后端数据\nconst item = $input.first().json;\n\n// 2. 架构师级防御校验\n// 注意：如果 status 不是 success，我们输出一个带有 error 标记的对象，让下游知道\nif (!item || item.status !== \"success\") {\n  return [{\n    json: {\n      is_valid: false,\n      text: \"\",\n      tables: []\n    }\n  }];\n}\n\n// 3. 只输出【一个】标准的包裹\nreturn [{\n  json: {\n    is_valid: true,\n    text: item.text || item.content || \"\",\n    tables: Array.isArray(item.tables) ? item.tables : [],\n    // 增加一个辅助字段，方便后面 Switch 节点判断\n    has_tables: Array.isArray(item.tables) && item.tables.length > 0,\n    has_text: (item.text || item.content || \"\").length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10192,
+        14464
+      ],
+      "id": "ba39b45c-c094-4275-adf9-84c4e48c0272",
+      "name": "分发数据到两个分支1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 获取后端的 JSON 数据\nconst item = $input.first().json;\n\n// 2. 架构师级防御校验\nif (!item || item.status !== \"success\" || item.type !== \"word\") {\n  // 如果不是 Word 数据，输出一个安全的空包裹，避免下游报错\n  return [{\n    json: {\n      text: \"\",\n      tables: [],\n      images: []\n    }\n  }];\n}\n\n// 3. 将三股数据打包成【一个】超级包裹，从唯一的出口发出去！\nreturn [{\n  json: {\n    text: item.text || \"\",\n    tables: Array.isArray(item.tables) ? item.tables : [],\n    images: Array.isArray(item.images) ? item.images : []\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10000,
+        13552
+      ],
+      "id": "de7899c4-548b-4021-aaee-424f78a7f622",
+      "name": "提取数据转成三个数据流1",
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        11104,
+        13440
+      ],
+      "id": "327debf4-4727-466b-a827-9e370c0e356e",
+      "name": "Loop Over Items3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ea166f73-6f69-49d9-9c39-40b380efa34c",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "0a783449-c1fb-4e26-852b-1c401f93b790",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "3f87b207-c83b-44ad-b598-03aa9465db61",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "44146e4e-786b-4e2f-8acd-6f3c34530f1c",
+              "name": "source",
+              "value": "Table_Empty_Placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11152,
+        12912
+      ],
+      "id": "91b0e981-a685-4357-82e4-e022b483f0db",
+      "name": "输出一个空的三元组3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8a138fd0-c167-467d-b92d-b46d1800c404",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c4bef5f0-cb28-48fb-9fc6-ce5e07487e10",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "169ef8d5-be22-4e09-962b-cf855d314080",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "51bcc588-3ba6-4f96-977e-c4276da82cd4",
+              "name": "source",
+              "value": "Image_Empty_Placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11088,
+        13280
+      ],
+      "id": "75fff48d-b8dc-4951-81ae-9aeeff366598",
+      "name": "输出一个空的三元组4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acd0aedf-6fc8-4280-85b7-4a357d60bc29",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "eadc77de-8f59-4490-b934-533d2f3b0931",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e6e945b5-5dc4-488e-bdd5-1c5450896257",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7573e495-f42b-4e38-aebf-d502d3e81260",
+              "name": "source",
+              "value": "Text_Empty_Placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11232,
+        13712
+      ],
+      "id": "fe5645cd-dcb1-4e7a-be5c-6f155ea25cd2",
+      "name": "输出一个空的三元组8"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6b940ce2-6713-41d4-a415-183394ebda25",
+              "leftValue": "={{ $json.text.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10544,
+        13680
+      ],
+      "id": "14aec86b-b47e-4731-be3b-408863630aaf",
+      "name": "字符串长度是否小于2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/save_knowledge",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        12912,
+        13760
+      ],
+      "id": "7df1c067-6641-44d7-b326-a86c76f5f33c",
+      "name": "装入save_knowledge中1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        11168,
+        14208
+      ],
+      "id": "4f9c2cdc-512f-4da8-8bca-77380de2d87e",
+      "name": "Loop Over Items8"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        11808,
+        14464
+      ],
+      "id": "e6ccbde7-fa5a-4de1-bdff-166785ba194e",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        11856,
+        13424
+      ],
+      "id": "609058c9-e6a3-4911-9a72-9ded3ff6f18e",
+      "name": "Merge4"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        12704,
+        13760
+      ],
+      "id": "3e32f22f-0dae-4f2a-8e0a-9774bf954466",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": true,\n  \"message\": \"文档已解析并存入后端知识库\",\n  \"knowledge_base_id\": \"{{ $json.kb_id }}\" \n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        13120,
+        13760
+      ],
+      "id": "b6181368-2c79-47fc-8055-ec6ab446f596",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "content": "## 问一下能不能用JAVA 替代"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        9712,
+        14080
+      ],
+      "typeVersion": 1,
+      "id": "f3e224c1-b386-4a51-8d54-2ac01c4b817e",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-vl-max\", \n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": [\n        {\n          \"type\": \"text\",\n          \"text\": \"{{ $json.prompt }}\"\n        },\n        {\n          \"type\": \"image_url\",\n          \"image_url\": {\n            \"url\": \"{{ $json.image_data }}\"\n          }\n        }\n      ]\n    }\n  ],\n  \"max_tokens\": 1500\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        11296,
+        13504
+      ],
+      "id": "025c47bc-cae3-4929-bcb7-dbaffa4adfe8",
+      "name": "想要在这个API里调用大模型识别图片1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nlet allTriples = [];\n\nfor (const item of items) {\n  const rawContent = item.json.text || item.json.output || \"\";\n  if (!rawContent) continue;\n  try {\n    let data = JSON.parse(rawContent);\n    if (!Array.isArray(data)) {\n      data = [data];\n    }\n    allTriples.push(...data);\n  } catch (e) {\n    // 解析失败，忽略\n  }\n}\n\n// 将每个三元组作为独立 item 输出\nreturn allTriples.map(triple => ({ json: triple }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11600,
+        13808
+      ],
+      "id": "4ebed786-c746-435e-bd96-11585687350b",
+      "name": "强制转成Json3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acd0aedf-6fc8-4280-85b7-4a357d60bc29",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "eadc77de-8f59-4490-b934-533d2f3b0931",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e6e945b5-5dc4-488e-bdd5-1c5450896257",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7573e495-f42b-4e38-aebf-d502d3e81260",
+              "name": "source",
+              "value": "txt_branch_placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11184,
+        14064
+      ],
+      "id": "21fd7487-69ec-4b7a-ab48-002399189ae4",
+      "name": "输出一个空的三元组9"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 获取上游节点提取出的数据\nconst item = $input.first().json;\n\n// 2. 智能提取文本（兼容不同节点可能产生的字段名差异）\nconst text = item.text || item.content || item.data || \"\";\n\n// 3. 架构师级防御：如果文本为空，输出占位符，防止工作流变灰卡死\nif (!text || text.trim().length === 0) {\n    return [{\n        json: {\n            chunk_index: 1,\n            total_chunks: 1,\n            chunk_text: \"空文本数据\",\n            is_empty: true\n        }\n    }];\n}\n\n// 4. 切块参数设置\nconst maxLength = 800; // 每个分块的最大字符数（建议 800-1000 之间）\nconst chunks = [];\nlet currentChunk = \"\";\n\n// 5. 按标点符号进行安全切割（核心技术：保留标点，不腰斩句子）\n// 正则解释：在中文或英文的句号、叹号、问号以及换行符后面切一刀\nconst sentences = text.split(/(?<=[。！？.!\\n])/);\n\nfor (const sentence of sentences) {\n    const cleanSentence = sentence.trim();\n    if (!cleanSentence) continue;\n\n    // 极端情况兜底：如果作者写了一句超过 800 字都不带标点的长句，暴力切断\n    if (cleanSentence.length > maxLength) {\n        if (currentChunk) {\n            chunks.push(currentChunk);\n            currentChunk = \"\";\n        }\n        chunks.push(cleanSentence.substring(0, maxLength));\n        continue;\n    }\n\n    // 正常拼凑逻辑：如果当前的包裹还能装下这句话，就塞进去\n    if ((currentChunk.length + cleanSentence.length) <= maxLength) {\n        currentChunk += (currentChunk ? \"\\n\" : \"\") + cleanSentence;\n    } else {\n        // 装不下了，把当前包裹封好送走，新开一个包裹装这句话\n        chunks.push(currentChunk);\n        currentChunk = cleanSentence;\n    }\n}\n\n// 6. 把循环结束后最后剩下的一点尾巴装箱\nif (currentChunk) {\n    chunks.push(currentChunk);\n}\n\n// 7. 终极输出格式：将数组转换为 n8n 标准的多 Items 格式\nreturn chunks.map((chunk, index) => {\n    return {\n        json: {\n            chunk_index: index + 1,      // 当前是第几块\n            total_chunks: chunks.length, // 总共有几块\n            chunk_text: chunk            // 切好的文本内容\n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10880,
+        14208
+      ],
+      "id": "60a65939-a7de-4863-baa2-7c09c5e28dce",
+      "name": "长文本切块函数：切块需要保证一句话是读完了的4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是一个专业的数据结构化专家。请从以下给定的文本块中，提取出核心的实体、属性以及对应的值。\n\n⚠️ 严格要求：\n1. 必须以纯 JSON 数组的形式输出。\n2. 不要带有任何 Markdown 标记（如 ```json），不要带有任何解释性废话。\n3. 如果文本中没有有价值的信息，请返回空的数组 []。\n\n⚠️ 禁令（如有违反，系统将崩溃）：\n1. 只准输出 JSON 数组，禁止任何开场白、解释或总结。\n2. 禁止使用 Markdown 代码块（即不要 ```json ）。\n3. 必须包含字段：entity, attribute, value。\n\n请重点关注以下字典结构中的键值信息，并将其转化为实体-属性-值的三元组。\n\nJSON 输出格式模板：\n[\n  {\n    \"entity\": \"张三公司\",\n    \"attribute\": \"注册资本\",\n    \"value\": \"100万\"\n  }\n]\n\n待提取的文本内容如下：\n{{ $json.chunk_text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        11440,
+        14224
+      ],
+      "id": "790a000d-f5ea-4439-84fa-22d05c137ff9",
+      "name": "三元组输出，填prompt,读取的内容4"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen-plus",
+          "mode": "list",
+          "cachedResultName": "qwen-plus"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        11360,
+        14368
+      ],
+      "id": "c306fc9a-206f-426d-81d2-70b9f15b220f",
+      "name": "qwen-plus填密钥4",
+      "credentials": {
+        "openAiApi": {
+          "id": "ZcyoZWkvVOHSp9IG",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 拿到大模型吐出来的“生数据”\n// 注意：如果是 Chat Model 节点，通常是 $json.output 或 $json.message.content\nconst rawContent = $json.text || $json.output || \"\";\n\ntry {\n  // 2. 尝试解析成 JSON\n  let data = JSON.parse(rawContent);\n\n  // 3. 确保输出的是数组格式，方便 Merge 节点处理\n  if (!Array.isArray(data)) {\n    data = [data];\n  }\n\n  // 4. 将每一项包裹进 json 字段里，这是 n8n 的标准规范\n  return data.map(item => ({ json: item }));\n\n} catch (e) {\n  // 5. 如果大模型还是调皮吐了错乱格式，输出一个空的，防止下游报错\n  return [];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11712,
+        14224
+      ],
+      "id": "f921d59a-3b33-4ea2-9227-bd741eb2efd3",
+      "name": "强制转成Json4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6b940ce2-6713-41d4-a415-183394ebda25",
+              "leftValue": "={{ $json.data.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10512,
+        14128
+      ],
+      "id": "80945e5b-1e2e-42f8-adf3-6605762e54d9",
+      "name": "字符串长度是否小于3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6b940ce2-6713-41d4-a415-183394ebda25",
+              "leftValue": "={{ $json.text.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10704,
+        14864
+      ],
+      "id": "963554e7-6774-4ccd-b783-d5553eaf774c",
+      "name": "字符串长度是否小于4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "02a7dc57-88c3-45fd-b934-b9323c304191",
+              "leftValue": "={{ $json.tables.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        10688,
+        14464
+      ],
+      "id": "5b9d4022-cd46-4d7a-92b0-f51bba8cf209",
+      "name": "表格数组是否为空3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acd0aedf-6fc8-4280-85b7-4a357d60bc29",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "eadc77de-8f59-4490-b934-533d2f3b0931",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e6e945b5-5dc4-488e-bdd5-1c5450896257",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7573e495-f42b-4e38-aebf-d502d3e81260",
+              "name": "source",
+              "value": "txt_branch_placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11184,
+        14624
+      ],
+      "id": "fde6d296-39d0-4390-bfa8-dba4f0d992b8",
+      "name": "输出一个空的三元组10"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acd0aedf-6fc8-4280-85b7-4a357d60bc29",
+              "name": "entity",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "eadc77de-8f59-4490-b934-533d2f3b0931",
+              "name": "attribute",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e6e945b5-5dc4-488e-bdd5-1c5450896257",
+              "name": "value",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7573e495-f42b-4e38-aebf-d502d3e81260",
+              "name": "source",
+              "value": "txt_branch_placeholder",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        11216,
+        14800
+      ],
+      "id": "6ac8560b-1ae4-400d-9204-76a932039e08",
+      "name": "输出一个空的三元组11"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst tables = item.tables || [];\nconst result = [];\n\n// 1. 遍历 Word 文档里的每一个表格\nfor (let t = 0; t < tables.length; t++) {\n  const table = tables[t];\n  \n  // 如果表格连两行都没有（没有表头+数据），直接跳过\n  if (table.length < 2) continue; \n\n  // 2. 假设第一行是表头（属性 Attribute）\n  const headers = table[0];\n\n  // 3. 从第二行开始遍历真实数据\n  for (let r = 1; r < table.length; r++) {\n    const row = table[r];\n    \n    // 👑 核心规则：强行把第一列当做实体 (Entity)\n    const entity = row[0]; \n\n    // 从第二列开始，拆成属性和值\n    for (let c = 1; c < headers.length; c++) {\n      const attribute = headers[c];\n      const value = row[c];\n\n      // 过滤空值\n      if (value && String(value).trim() !== \"\") {\n        result.push({\n          json: {\n            entity: String(entity).trim(),\n            attribute: String(attribute).trim(),\n            value: String(value).trim(),\n            source_table: `表格 ${t + 1}` // 架构师小巧思：记录一下它来自第几个表格\n          }\n        });\n      }\n    }\n  }\n}\n\n// 4. 将拆解好的所有三元组输出，准备进入后方的 Loop 节点！\nreturn result;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11200,
+        14480
+      ],
+      "id": "cf1c2d5c-3515-4d04-ae8e-cbb3435fedc6",
+      "name": "字典变成三元组5"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        11216,
+        14944
+      ],
+      "id": "870e9163-ad8c-4d58-8851-e76f553219a4",
+      "name": "Loop Over Items5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=你是一个专业的数据结构化专家。请从以下给定的文本块中，提取出核心的实体、属性以及对应的值。\n\n⚠️ 严格要求：\n1. 必须以纯 JSON 数组的形式输出。\n2. 不要带有任何 Markdown 标记（如 ```json），不要带有任何解释性废话。\n3. 如果文本中没有有价值的信息，请返回空的数组 []。\n\n⚠️ 禁令（如有违反，系统将崩溃）：\n1. 只准输出 JSON 数组，禁止任何开场白、解释或总结。\n2. 禁止使用 Markdown 代码块（即不要 ```json ）。\n3. 必须包含字段：entity, attribute, value。\n\n请重点关注以下字典结构中的键值信息，并将其转化为实体-属性-值的三元组。\n\nJSON 输出格式模板：\n[\n  {\n    \"entity\": \"张三公司\",\n    \"attribute\": \"注册资本\",\n    \"value\": \"100万\"\n  }\n]\n\n待提取的文本内容如下：\n{{ $json.chunk_text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        11488,
+        14960
+      ],
+      "id": "7e25dc32-c70f-4738-8eb2-40ac188d687e",
+      "name": "三元组输出，填prompt,读取的内容5"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "qwen-plus",
+          "mode": "list",
+          "cachedResultName": "qwen-plus"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        11408,
+        15088
+      ],
+      "id": "8b92f964-5590-469e-a678-9fb9d29f82bd",
+      "name": "qwen-plus填密钥5",
+      "credentials": {
+        "openAiApi": {
+          "id": "ZcyoZWkvVOHSp9IG",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 拿到大模型吐出来的“生数据”\n// 注意：如果是 Chat Model 节点，通常是 $json.output 或 $json.message.content\nconst rawContent = $json.text || $json.output || \"\";\n\ntry {\n  // 2. 尝试解析成 JSON\n  let data = JSON.parse(rawContent);\n\n  // 3. 确保输出的是数组格式，方便 Merge 节点处理\n  if (!Array.isArray(data)) {\n    data = [data];\n  }\n\n  // 4. 将每一项包裹进 json 字段里，这是 n8n 的标准规范\n  return data.map(item => ({ json: item }));\n\n} catch (e) {\n  // 5. 如果大模型还是调皮吐了错乱格式，输出一个空的，防止下游报错\n  return [];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        11760,
+        14960
+      ],
+      "id": "a1fc2471-8157-4329-80ac-58709bae775b",
+      "name": "强制转成Json5"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        9888,
+        14128
+      ],
+      "id": "f7750c98-fb01-4166-b2cd-7f038824bc02",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.has_tables }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "d959ffe3-b265-46aa-a5a8-88827687f41a"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "表格解析"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "00cbee19-af45-4cc8-b632-cc24a8d9c6de",
+                    "leftValue": "={{ $json.has_text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "文本解析"
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        10400,
+        14464
+      ],
+      "id": "94c7c20d-1637-4d9d-b0ce-83970b452633",
+      "name": "Switch3"
+    },
+    {
+      "parameters": {
+        "content": "## 这里不对！！这里把表格也读进去了！",
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10928,
+        15088
+      ],
+      "typeVersion": 1,
+      "id": "2be39956-ac0d-48f8-a8a9-4901b0a58a9a",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        11920,
+        14224
+      ],
+      "id": "31573dc9-f385-49fe-84a8-45f47b1cc955",
+      "name": "Wait1",
+      "webhookId": "6f4289b4-19c0-421a-8ac9-0e95588cb2bf"
+    },
+    {
+      "parameters": {
+        "content": "## 系统总入口\n* 输入：接收来自 Streamlit 的 Multi-part Form Data (文件 + 用户要求)\n",
+        "height": 256,
+        "width": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        8464,
+        13712
+      ],
+      "typeVersion": 1,
+      "id": "3eba09de-d8a1-4495-a937-fd22e5c5a326",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "httpMethod": "=POST",
+        "path": "A23_Build_Knowledge",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        8560,
+        13888
+      ],
+      "id": "520ce3a5-91fd-4be8-ad4a-f3392d38e641",
+      "name": "Webhook1",
+      "webhookId": "fa865eca-290d-42c9-b7a4-fba3166f4f50"
+    },
+    {
+      "parameters": {
+        "content": "## 有prompt设计！",
+        "height": 144,
+        "width": 272,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        10736,
+        13344
+      ],
+      "typeVersion": 1,
+      "id": "6ce101dc-fe03-4e2c-8b31-5083030eb11f",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst images = item.images || [];\n\nreturn images.map((imgBase64, index) => {\n  return {\n    json: {\n      image_data: imgBase64,\n      image_index: index + 1,\n      prompt: \"你是一个专业的数据结构化专家。请从这张图片中提取出核心的实体、属性以及对应的值。\\\\n\\\\n⚠️ 严格要求：\\\\n1. 必须以纯 JSON 数组的形式输出。\\\\n2. 不要带有任何 Markdown 标记（如 ```json），不要带有任何解释性废话。\\\\n3. 如果图片中没有有价值的信息，请返回空的数组 []。\\\\n\\\\n⚠️ 禁令（如有违反，系统将崩溃）：\\\\n1. 只准输出 JSON 数组，禁止任何开场白、解释或总结。\\\\n2. 禁止使用 Markdown 代码块。\\\\n3. 必须包含字段：entity, attribute, value。\\\\n\\\\nJSON 输出格式模板：\\\\n[\\\\n  {\\\\n    \\\\\\\"entity\\\\\\\": \\\\\\\"张三公司\\\\\\\",\\\\n    \\\\\\\"attribute\\\\\\\": \\\\\\\"注册资本\\\\\\\",\\\\n    \\\\\\\"value\\\\\\\": \\\\\\\"100万\\\\\\\"\\\\n  }\\\\n]\\\\n\\\\n请直接输出 JSON 数组，不要包含任何其他内容。\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10832,
+        13376
+      ],
+      "id": "05272e80-efdc-4000-afb5-32739759c78e",
+      "name": "把包含多张图片的数组，拆解成 n8n 标准的独立数据项1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 获取上游节点提取出的数据\nconst item = $input.first().json;\n\n// 2. 智能提取文本（兼容不同节点可能产生的字段名差异）\nconst text = item.text || item.content || item.data || \"\";\n\n// 3. 架构师级防御：如果文本为空，输出占位符，防止工作流变灰卡死\nif (!text || text.trim().length === 0) {\n    return [{\n        json: {\n            chunk_index: 1,\n            total_chunks: 1,\n            chunk_text: \"空文本数据\",\n            is_empty: true\n        }\n    }];\n}\n\n// 4. 切块参数设置\nconst maxLength = 800; // 每个分块的最大字符数（建议 800-1000 之间）\nconst chunks = [];\nlet currentChunk = \"\";\n\n// 5. 按标点符号进行安全切割（核心技术：保留标点，不腰斩句子）\n// 正则解释：在中文或英文的句号、叹号、问号以及换行符后面切一刀\nconst sentences = text.split(/(?<=[。！？.!\\n])/);\n\nfor (const sentence of sentences) {\n    const cleanSentence = sentence.trim();\n    if (!cleanSentence) continue;\n\n    // 极端情况兜底：如果作者写了一句超过 800 字都不带标点的长句，暴力切断\n    if (cleanSentence.length > maxLength) {\n        if (currentChunk) {\n            chunks.push(currentChunk);\n            currentChunk = \"\";\n        }\n        chunks.push(cleanSentence.substring(0, maxLength));\n        continue;\n    }\n\n    // 正常拼凑逻辑：如果当前的包裹还能装下这句话，就塞进去\n    if ((currentChunk.length + cleanSentence.length) <= maxLength) {\n        currentChunk += (currentChunk ? \"\\n\" : \"\") + cleanSentence;\n    } else {\n        // 装不下了，把当前包裹封好送走，新开一个包裹装这句话\n        chunks.push(currentChunk);\n        currentChunk = cleanSentence;\n    }\n}\n\n// 6. 把循环结束后最后剩下的一点尾巴装箱\nif (currentChunk) {\n    chunks.push(currentChunk);\n}\n\n// 7. 终极输出格式：将数组转换为 n8n 标准的多 Items 格式\nreturn chunks.map((chunk, index) => {\n    return {\n        json: {\n            chunk_index: index + 1,      // 当前是第几块\n            total_chunks: chunks.length, // 总共有几块\n            chunk_text: chunk            // 切好的文本内容\n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        10976,
+        14928
+      ],
+      "id": "6fc1a7a0-2d62-4ac8-8ea3-e00a3b322e89",
+      "name": "长文本切块函数：切块需要保证一句话是读完了的"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        12064,
+        13760
+      ],
+      "id": "5d5d1e05-8a30-4fd3-8435-158b21362c7b",
+      "name": "三元组合并"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        12544,
+        13808
+      ],
+      "id": "1c5e4bc2-7427-4307-a00e-26cd1e19bfee",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fb0d807b-4c52-45e0-9730-62511a48cb42",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        11392,
+        14624
+      ],
+      "id": "6fe3027f-9979-4cb3-8834-75738ca65d1e",
+      "name": "Filter"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "excel_pandas_API1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "docx_expert_API1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "md解析API1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "excel_pandas_API1": {
+      "main": [
+        [
+          {
+            "node": "字典变成三元组4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "docx_expert_API1": {
+      "main": [
+        [
+          {
+            "node": "提取数据转成三个数据流1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "表格数组是否为空2": {
+      "main": [
+        [
+          {
+            "node": "字典变成三元组2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "字典变成三元组2": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "字典变成三元组4": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "图片数组是否为空1": {
+      "main": [
+        [
+          {
+            "node": "把包含多张图片的数组，拆解成 n8n 标准的独立数据项1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "转成三元组1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "长文本切块函数：切块需要保证一句话是读完了的3": {
+      "main": [
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "三元组输出，填prompt,读取的内容3": {
+      "main": [
+        [
+          {
+            "node": "强制转成Json3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "qwen-plus填密钥3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "md解析API1": {
+      "main": [
+        [
+          {
+            "node": "分发数据到两个分支1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "分发数据到两个分支1": {
+      "main": [
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取数据转成三个数据流1": {
+      "main": [
+        [
+          {
+            "node": "表格数组是否为空2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "图片数组是否为空1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "字符串长度是否小于2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items3": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "想要在这个API里调用大模型识别图片1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组3": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组4": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组8": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "字符串长度是否小于2": {
+      "main": [
+        [
+          {
+            "node": "长文本切块函数：切块需要保证一句话是读完了的3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "装入save_knowledge中1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items8": {
+      "main": [
+        [
+          {
+            "node": "三元组合并",
+            "type": "main",
+            "index": 2
+          }
+        ],
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "三元组合并",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge4": {
+      "main": [
+        [
+          {
+            "node": "三元组合并",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "装入save_knowledge中1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "想要在这个API里调用大模型识别图片1": {
+      "main": [
+        [
+          {
+            "node": "转成三元组1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "强制转成Json3": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组9": {
+      "main": [
+        [
+          {
+            "node": "三元组合并",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "长文本切块函数：切块需要保证一句话是读完了的4": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "三元组输出，填prompt,读取的内容4": {
+      "main": [
+        [
+          {
+            "node": "强制转成Json4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "qwen-plus填密钥4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容4",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "强制转成Json4": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "字符串长度是否小于3": {
+      "main": [
+        [
+          {
+            "node": "长文本切块函数：切块需要保证一句话是读完了的4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "字符串长度是否小于4": {
+      "main": [
+        [
+          {
+            "node": "长文本切块函数：切块需要保证一句话是读完了的",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "表格数组是否为空3": {
+      "main": [
+        [
+          {
+            "node": "字典变成三元组5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "输出一个空的三元组10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组10": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "输出一个空的三元组11": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "字典变成三元组5": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items5": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "三元组输出，填prompt,读取的内容5": {
+      "main": [
+        [
+          {
+            "node": "强制转成Json5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "qwen-plus填密钥5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "三元组输出，填prompt,读取的内容5",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "强制转成Json5": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "字符串长度是否小于3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
+      "main": [
+        [
+          {
+            "node": "表格数组是否为空3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "字符串长度是否小于4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "把包含多张图片的数组，拆解成 n8n 标准的独立数据项1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "长文本切块函数：切块需要保证一句话是读完了的": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "三元组合并": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "f9f923ce-cd1a-43ea-9982-614a0dbdf926",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "01f693e4815f9d6bf768b5df026258ed73398b439469bf8feb38337fb0c423df"
+  },
+  "id": "T6Blbk3N9JJqs7NV",
+  "tags": [
+    {
+      "updatedAt": "2026-04-17T04:24:57.329Z",
+      "createdAt": "2026-04-17T04:24:57.329Z",
+      "id": "Sl7xdKcYprydovzG",
+      "name": "LLM_n8n"
+    }
+  ]
+}

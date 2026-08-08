@@ -1,0 +1,1504 @@
+{
+  "name": "My workflow 2working",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/extract_headers",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "template"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -640,
+        9936
+      ],
+      "id": "747bd6b2-bf5b-4747-b6cf-7271f9fd2b10",
+      "name": "调用后端接口提取表头1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A23_Fill_Template",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -976,
+        10208
+      ],
+      "id": "e816cd31-45a7-498a-af99-4d52d38948ba",
+      "name": "接收用户要求",
+      "webhookId": "24335844-2088-40c9-a7c8-af7887b4109c"
+    },
+    {
+      "parameters": {
+        "url": "http://backend:8000/get_knowledge",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -128,
+        9776
+      ],
+      "id": "b570b94e-61aa-494d-b5b6-132242f8592c",
+      "name": "读取三元组数据"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-plus\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下用户要求中提取需要扩展的表头属性（即那些**在原始表头中不存在**的约束属性名）。注意：原始表头中已经包含或近义的属性绝对不要输出。用户要求中的\\\\n和\\\\t是转义后的换行和制表符，请忽略它们，只关注文字内容。只输出JSON对象，键为\\\"extra\\\"，值为数组。\\n原始表头：{{ $node['调用后端接口提取表头1'].json.headers_data.headers }}\\n用户要求：{{ $node['转义用户要求1'].json.content }}\\n示例1：原始表头[\\\"城市\\\",\\\"GDP\\\"]，用户要求\\\"输出监测时间九点的数据\\\" → {\\\"extra\\\": [\\\"监测时间\\\"]}\\n示例2：用户要求中没有扩展属性 → {\\\"extra\\\": []}\\n只输出JSON，不要任何额外解释。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -64,
+        10144
+      ],
+      "id": "aaf2eb0c-3fcb-4416-98f6-60050d50c71d",
+      "name": "解析扩展表头"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取原始表头\nconst originalHeaders = $node['调用后端接口提取表头1'].json.headers_data.headers;\n\n// 解析扩展表头节点的响应\nconst extraResponse = $node['解析扩展表头'].json;\nlet extraHeaders = [];\ntry {\n  const content = extraResponse.choices[0].message.content;\n  const parsed = JSON.parse(content);\n  extraHeaders = parsed.extra || [];\n} catch (e) {\n  console.error(\"解析扩展表头失败:\", e);\n}\n\n// 合并表头\nconst extendedHeaders = [...originalHeaders, ...extraHeaders];\n\n// 输出干净的对象，只包含 extendedHeaders 字段\nreturn { json: { extendedHeaders } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        10128
+      ],
+      "id": "a90ec0b1-1c78-489f-9d20-a8e5e70ad989",
+      "name": "合并表头"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst triples = input.data; // 三元组数组\nconst attrs = triples.map(t => t.attribute).filter(a => a && a !== null);\nconst uniqueAttrs = [...new Set(attrs)];\nreturn { json: { attrs: uniqueAttrs } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        9952
+      ],
+      "id": "acf04a81-d0b4-4308-aeec-8bedd442e181",
+      "name": "提取唯一属性名",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"你是一个数据映射专家。请将以下扩展表头匹配到最合适的已有属性名。\\n\\n规则：\\n1. 扩展表头中的**实体列**（如“城市”、“地点”）不应匹配任何属性名，直接输出 null。\\n2. 对于属性列（如“GDP（亿元）”、“监测时间”），从属性名列表中选择语义最接近的。如果找不到匹配，输出 null。\\n3. 输出JSON对象，键为表头，值为属性名或 null。\\n4. 只输出JSON，不要任何额外解释。\\n\\n扩展表头：{{ $input.all()[1].json.extendedHeaders }}\\n属性名列表：{{ $input.all()[0].json.attrs  }}\\n\\n输出示例：{\\\"城市\\\": null, \\\"GDP（亿元）\\\": \\\"GDP\\\", \\\"监测时间\\\": \\\"监测时间\\\"}\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        10128
+      ],
+      "id": "9a2113e6-091c-460b-a980-ee40e8d69f42",
+      "name": "第一次属性映射"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取第一次属性映射的原始输出\nconst rawResponse = $input.first().json;\nlet headerToAttr = {};\n\n// 从 OpenAI 格式中提取 content 并解析 JSON\ntry {\n  const content = rawResponse.choices[0].message.content;\n  headerToAttr = JSON.parse(content);\n} catch (e) {\n  console.error(\"解析第一次属性映射输出失败:\", e);\n  throw new Error(\"属性映射输出格式错误\");\n}\n\nconst attrToHeader = {};\nconst entityColumns = [];\n\nfor (const [header, attr] of Object.entries(headerToAttr)) {\n  if (attr === null || attr === undefined) {\n    entityColumns.push(header);\n  } else {\n    attrToHeader[attr] = header;\n  }\n}\n\nreturn { json: { attrToHeader, entityColumns } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        10224
+      ],
+      "id": "1bd8ef8c-8edc-4a18-9cfd-77809aba249b",
+      "name": "反转映射",
+      "notes": "const headerToAttr = $input.first().json;\nconst attrToHeader = {};\nconst entityColumns = [];\n\nfor (const [header, attr] of Object.entries(headerToAttr)) {\n  if (attr === null || attr === undefined) {\n    entityColumns.push(header);\n  } else {\n    attrToHeader[attr] = header;\n  }\n}\n\nreturn { json: { attrToHeader, entityColumns } };"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allAttrs = $node['提取唯一属性名'].json.attrs;\nconst matchedAttrs = Object.keys($node['反转映射'].json.attrToHeader);\nconst unmatchedAttrs = allAttrs.filter(attr => !matchedAttrs.includes(attr));\nreturn { json: { unmatchedAttrs } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        10096
+      ],
+      "id": "6bf36dec-2811-457c-b7e7-1d2a75baecb9",
+      "name": "计算未匹配属性名"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer ssk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"请为以下每个属性名，从表头列表中选择一个最合适的表头。输出严格的 JSON 对象，键为属性名，值为表头。如果找不到匹配，值为 null。多个属性名可以匹配到同一个表头。注意1.语义最大原则，例如“一般公共预算支出”与“一般公共预算收入”虽字面相近，但语义完全不同，不应匹配 2.如果两个数据描述同一个事物的不同指标,如“一般公共预算收入同比增长”和“般公共预算收入”（虽都描述一般公共预算收入,但前者是比率,后者是绝对值）不应匹配\\n属性名列表：{{ $node['计算未匹配属性名'].json.unmatchedAttrs }}\\n表头列表：{{ $node['存储原始表头'].json.headers_data.headers }}\\n只输出 JSON，不要包含任何解释、Markdown 标记或额外文本。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2176,
+        10064
+      ],
+      "id": "c73c0aa1-5830-4f28-b1e5-deb73425d20b",
+      "name": "第二次属性映射2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5db37a40-dd58-4a43-b9e6-d030962fb57c",
+              "leftValue": "={{ $json.unmatchedAttrs.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1904,
+        10112
+      ],
+      "id": "514ebcb0-5174-42f3-bb4b-08355d055565",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取第二次属性映射的原始响应\nconst rawResponse = $input.first().json;\nlet cleanOutput = {};\n\ntry {\n  // 从 OpenAI 格式中提取 content 并解析 JSON\n  const content = rawResponse.choices[0].message.content;\n  cleanOutput = JSON.parse(content);\n} catch (e) {\n  console.error(\"解析第二次属性映射输出失败:\", e);\n  // 如果解析失败，输出空对象，避免下游报错\n  cleanOutput = {};\n}\n\n// 输出干净的 JSON 对象\nreturn { json: cleanOutput };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        10064
+      ],
+      "id": "9c5103f0-59d2-43a1-b7fd-d20fe1840bec",
+      "name": "净化第二次映射"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取输入数据\nconst inputData = $input.first().json;\n// 提取表头数组（根据你的实际数据结构调整）\nconst headers = inputData.headers_data.headers;\n\n// 存入工作流静态数据（global 作用域）\nconst staticData = $getWorkflowStaticData('global');\nstaticData.originalHeaders = headers;\n\n// 可选：原样输出数据，不影响后续流程\nreturn { json: inputData };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        9920
+      ],
+      "id": "39d7b674-7981-4e9b-b640-7b773018e761",
+      "name": "存储原始表头"
+    },
+    {
+      "parameters": {
+        "jsCode": "const extendedHeaders = $input.first().json.extendedHeaders;\n$workflow.extendedHeaders = extendedHeaders;\nreturn { json: { extendedHeaders } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        10128
+      ],
+      "id": "cb0b64b6-2802-4351-92f0-13a10680f9fa",
+      "name": "存储扩展表头"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取 Append 合并后的数组（顺序固定：先三元组，后映射）\nconst items = $input.all();\nif (items.length !== 2) {\n  throw new Error(`预期收到2个分支的数据，实际收到 ${items.length}`);\n}\n\n// 1. 解析三元组数据（第一个分支）\nconst triplesInput = items[0].json;\nlet triples = null;\n\nif (triplesInput.data && Array.isArray(triplesInput.data)) {\n  triples = triplesInput.data;\n} else if (Array.isArray(triplesInput) && triplesInput[0] && triplesInput[0].data) {\n  triples = triplesInput[0].data;\n} else {\n  throw new Error(\"无法从第一个分支解析三元组数据，请检查结构\");\n}\n\nconsole.log(`原始三元组数量: ${triples.length}`);\n\n// 过滤掉 entity 为 null 或空字符串的三元组\nconst validTriples = triples.filter(t => t.entity && t.entity.trim() !== '');\nconsole.log(`有效三元组数量: ${validTriples.length}`);\n\n// 2. 解析映射信息（第二个分支）\nconst mappingInput = items[1].json;\nlet mapping = null;\n\nif (Array.isArray(mappingInput) && mappingInput.length > 0) {\n  mapping = mappingInput[0];\n} else if (mappingInput && typeof mappingInput === 'object') {\n  mapping = mappingInput;\n} else {\n  throw new Error(\"无法从第二个分支解析映射数据\");\n}\n\nconst entityColumns = mapping.entityColumns || [];\nconst attrToHeader = mapping.attrToHeader || {};\n\n// 3. 收集所有表头（去重）\nconst allHeadersSet = new Set();\nentityColumns.forEach(col => allHeadersSet.add(col));\nObject.values(attrToHeader).forEach(header => allHeadersSet.add(header));\nconst allHeaders = Array.from(allHeadersSet);\nconsole.log(`表头列表: ${allHeaders.join(', ')}`);\n\n// 4. 构建行字典（只处理有效的三元组）\nconst rowsMap = new Map();\n\nfor (const t of validTriples) {\n  const entity = t.entity;\n  const attr = t.attribute;\n  const value = t.value;\n\n  // 如果该实体还没有行对象，则创建并初始化所有表头为 null\n  if (!rowsMap.has(entity)) {\n    const newRow = {};\n    for (const header of allHeaders) {\n      newRow[header] = null;\n    }\n    // 填充实体列\n    for (const col of entityColumns) {\n      newRow[col] = entity;\n    }\n    rowsMap.set(entity, newRow);\n  }\n\n  const row = rowsMap.get(entity);\n  const header = attrToHeader[attr];\n  if (header && row.hasOwnProperty(header)) {\n    row[header] = value;\n  } else if (header) {\n    // 如果表头不在预定义列表中，动态添加（并同步到 allHeaders，但后续实体可能缺失）\n    row[header] = value;\n    if (!allHeaders.includes(header)) {\n      allHeaders.push(header);\n    }\n  }\n}\n\n// 5. 转换为数组并输出\nconst rowList = Array.from(rowsMap.values());\nconsole.log(`生成 ${rowList.length} 行数据，每行包含 ${allHeaders.length} 个字段`);\n\n// 6. 转换为数组并过滤掉所有属性列都为 null 的行\nconst filteredRowList = rowList.filter(row => {\n  // 遍历所有表头，检查是否存在非主体列且有实际值\n  for (const header of allHeaders) {\n    // 跳过实体列（主体列）\n    if (entityColumns.includes(header)) continue;\n    const val = row[header];\n    // 如果某个属性列的值不是 null/undefined/空字符串，则保留该行\n    if (val !== null && val !== undefined && val !== '') {\n      return true;\n    }\n  }\n  return false; // 所有属性列都是空值，丢弃\n});\nconsole.log(`过滤后剩余 ${filteredRowList.length} 行数据`);\nreturn filteredRowList.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        10064
+      ],
+      "id": "24607ae5-0a36-42d4-819a-0fcee48c5585",
+      "name": "构建行数据节点"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========== 1. 获取所有输入 ==========\nconst items = $input.all();\nconsole.log(`收到 ${items.length} 个输入`);\n\n// ========== 2. 初始化变量 ==========\nlet purified = null;\nlet reverse = null;\n\n// ========== 3. 从输入中识别数据 ==========\nfor (const item of items) {\n  const data = item.json;\n  // 判断是否为“净化第二次映射”的输出（数组，元素包含 mapping 对象）\n  if (Array.isArray(data) && data.length > 0 && typeof data[0] === 'object') {\n    purified = data[0];   // 取第一个元素\n  }\n  // 判断是否为“反转映射”的输出（对象，包含 attrToHeader）\n  else if (data && data.attrToHeader) {\n    reverse = data;\n  }\n}\n\n// ========== 4. 如果输入中缺失，尝试直接引用节点 ==========\nif (!purified) {\n  try {\n    const nodeData = $node[\"净化第二次映射\"].json;\n    if (Array.isArray(nodeData) && nodeData.length > 0) {\n      purified = nodeData[0];\n    } else if (nodeData && typeof nodeData === 'object') {\n      purified = nodeData;\n    }\n  } catch (e) {\n    console.warn(\"无法从节点引用获取净化第二次映射数据:\", e.message);\n  }\n}\n\nif (!reverse) {\n  try {\n    reverse = $node[\"反转映射\"].json;\n  } catch (e) {\n    console.warn(\"无法从节点引用获取反转映射数据:\", e.message);\n  }\n}\n\n// ========== 5. 最终检查 ==========\nif (!purified || typeof purified !== 'object') {\n  throw new Error(\"无法获取净化第二次映射的有效输出（对象或数组）\");\n}\nif (!reverse || typeof reverse !== 'object') {\n  throw new Error(\"无法获取反转映射的有效输出（对象）\");\n}\n\n// ========== 6. 提取非 null 映射 ==========\nconst nonNull = {};\nfor (const [key, value] of Object.entries(purified)) {\n  if (value !== null && value !== undefined) {\n    nonNull[key] = value;\n  }\n}\n\n// ========== 7. 合并 attrToHeader ==========\nconst originalAttrToHeader = reverse.attrToHeader || {};\nconst merged = { ...originalAttrToHeader, ...nonNull };\n\n// ========== 8. 输出 ==========\nreturn [{\n  json: {\n    attrToHeader: merged,\n    entityColumns: reverse.entityColumns || [\"城市名\"]\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        10000
+      ],
+      "id": "37de2b45-e6b9-4834-a1b1-1c9c66345887",
+      "name": "合并映射"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rowData = [];\nlet filter = null;\nlet sort = null;\nlet replace = null;\n\nfor (const item of items) {\n  const data = item.json;\n  // 判断是否为 AI 响应（包含 choices 字段）\n  if (data && data.choices && Array.isArray(data.choices) && data.choices.length > 0) {\n    const content = data.choices[0].message.content;\n    try {\n      const parsed = JSON.parse(content);\n      // 根据解析后的内容判断类型\n      if (parsed.queries !== undefined) {\n        filter = parsed;               // 筛选条件\n      } else if (parsed.by !== undefined && parsed.order !== undefined) {\n        sort = parsed;                // 排序指令\n      } else if (parsed.old !== undefined && parsed.new !== undefined) {\n        replace = parsed;             // 替换指令\n      }\n    } catch (e) {\n      // 忽略解析错误（保持原逻辑，但可选择性打印日志以便调试）\n      // console.warn(\"AI 响应解析失败:\", e.message);\n    }\n  } else {\n    // 所有其他对象（包括空对象、空字符串等）都作为行数据\n    rowData.push(data);\n  }\n}\n\n// 输出打包结果\nreturn [{ json: { rowData, filter, sort, replace } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        10688
+      ],
+      "id": "182b1ae3-fdb3-481a-bf99-6aac5533075f",
+      "name": "准备Agent输入节点"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取所有输入项\nconst items = $input.all();\n\nlet headers = null;\nlet rows = [];\n\n// 1. 识别表头信息和行数据\nfor (const item of items) {\n  const data = item.json;\n  // 表头信息（包含 headers_data.headers）\n  if (data && data.headers_data && Array.isArray(data.headers_data.headers)) {\n    headers = data.headers_data.headers;\n    continue;\n  }\n  // 行数据：非空对象（排除空对象和表头对象）\n  if (data && typeof data === 'object' && Object.keys(data).length > 0 && !data.headers_data) {\n    rows.push(data);\n  }\n}\n\n// 2. 如果没有表头信息，直接返回所有行（不裁剪）\nif (!headers) {\n  return rows.map(row => ({ json: row }));\n}\n\n// 3. 裁剪每行数据，只保留 headers 中出现的字段\nconst trimmedRows = rows.map(row => {\n  const newRow = {};\n  for (const header of headers) {\n    if (row.hasOwnProperty(header)) {\n      newRow[header] = row[header];\n    }\n  }\n  return newRow;\n});\n\n// 4. 输出为多个 items（每个 item 一行）\nreturn trimmedRows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2192,
+        10576
+      ],
+      "id": "df922dab-097f-42ce-9037-f9c46768b91b",
+      "name": "裁剪表头节点"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2928,
+        9728
+      ],
+      "id": "e2a2e895-fbc5-4cdf-ac46-555197c10c83",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1136,
+        10656
+      ],
+      "id": "07202d92-8e79-41af-9065-b6ba08f71476",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2048,
+        10576
+      ],
+      "id": "e742108b-b860-464f-a70b-940a5db7b8f9",
+      "name": "Merge3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/register_template",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "template",
+              "inputDataFieldName": "template"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -112,
+        11056
+      ],
+      "id": "3c91f24a-8d6b-46c6-a54c-6dd66c18466c",
+      "name": "存储模板文件的路径1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2608,
+        10624
+      ],
+      "id": "111a0e84-8e04-433b-8ed6-f855c9fa9303",
+      "name": "Merge4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/fill_template",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.bodyString }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2944,
+        10624
+      ],
+      "id": "ef5bcd9a-2678-462b-98c8-70966b7d37d1",
+      "name": "调用填充API2"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3216,
+        10624
+      ],
+      "id": "32e65d7f-2cfa-46c7-a487-55008badb974",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. 从当前输入的所有 item 中尝试提取预览数据（clean_data）\nlet previewData = [];\nfor (const item of $input.all()) {\n  if (item.json && item.json.clean_data && Array.isArray(item.json.clean_data)) {\n    previewData = item.json.clean_data;\n    break;\n  }\n}\n\n// 如果没有找到，输出警告（不影响主逻辑）\nif (previewData.length === 0) {\n  console.warn('未找到预览数据（clean_data），将返回空数组。请确保预览数据作为输入传入本节点。');\n}\n\nconst items = $input.all();\n\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n\n  if (item.binary && item.binary.data) {\n    const fileBuffer = await this.helpers.getBinaryDataBuffer(i, 'data');\n    const base64File = fileBuffer.toString('base64');\n    const fileName = item.binary.data.fileName || \"Result_Document.docx\";\n    const fileType = item.binary.data.mimeType || \"application/octet-stream\";\n\n    item.json = {\n      success: true,\n      message: \"模板填充成功，文件已打包！\",\n      preview_data: previewData,\n      file_data: base64File,\n      file_name: fileName,\n      file_type: fileType\n    };\n\n    delete item.binary;\n  } else {\n    item.json = {\n      success: false,\n      message: \"未能从后端获取到文件流，请检查 Python 引擎\",\n      preview_data: previewData\n    };\n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        10624
+      ],
+      "id": "8d8395a0-f973-4120-9844-f9787605652f",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all();\nconst templatePath = all[all.length - 1].json.path.replace(/\\\\/g, '/');\nconst cityData = all.slice(0, -1).map(item => item.json);\nconst bodyObj = { template_path: templatePath, extracted_data: cityData };  // 改这里\nreturn { json: { bodyString: JSON.stringify(bodyObj) } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2736,
+        10624
+      ],
+      "id": "4ac86be6-c219-4be2-aa01-9e26447495c0",
+      "name": "Code in JavaScript19"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2512,
+        10352
+      ],
+      "id": "ca3836a5-bf49-42dd-b49e-698ed6a9e3a7",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n// 输出到 n8n 日志（如果 n8n 在终端运行，会打印）\nconsole.log(\"=== Webhook 接收到的完整数据 ===\");\nconsole.log(JSON.stringify(inputData, null, 2));\n// 同时将数据传递下去，方便后续节点查看\nreturn { json: inputData };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -704,
+        10224
+      ],
+      "id": "cf5009ba-2b26-4fe6-af91-517bae404b49",
+      "name": "转义用户要求"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst allData = input.data || [];\n\n// 保留所有三元组对象（包括空占位符），不过滤\nconst triples = allData.filter(item => item.hasOwnProperty('entity'));\n\nreturn [{ json: { data: triples } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        9776
+      ],
+      "id": "11216877-efa8-4f05-8878-e916cee63f79",
+      "name": "三元组"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst allData = input.data || [];\n\n// 提取没有 entity 字段的对象（即表格行数据）\nconst rowDicts = allData.filter(item => !item.hasOwnProperty('entity'));\n\n// 每个行字典作为一个独立 item 输出\nreturn rowDicts.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        9616
+      ],
+      "id": "37a8af81-2aff-4465-afe3-57876e12818e",
+      "name": "excel行字典"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        3392,
+        10320
+      ],
+      "id": "1bfd12b9-0fd1-4305-8970-ef71212b16f6",
+      "name": "Merge5"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2176,
+        10240
+      ],
+      "id": "3af2497e-fd10-4566-8d5c-f62ade8b1e18",
+      "name": "return 0"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n// 只保留非空对象（至少有一个键）\nconst valid = items.filter(item => Object.keys(item.json).length > 0);\nreturn valid;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        10160
+      ],
+      "id": "e105da9d-c8a7-40be-be47-0568eaebd165",
+      "name": "清空空数据"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dccc0c93-d29b-48af-b20c-1b32a8d03ea2",
+              "leftValue": "={{ $json.data.length }}",
+              "rightValue": "={{0}}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        368,
+        9872
+      ],
+      "id": "cce19b7d-95c4-4c71-afdf-e45ddb0825b2",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: {} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        9792
+      ],
+      "id": "1e17328c-1297-495d-b2bb-ff3411bb12a7",
+      "name": "return "
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        976,
+        10112
+      ],
+      "id": "78275338-28c4-4727-8ba9-ace051831f78",
+      "name": "Merge6"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1520,
+        10032
+      ],
+      "id": "b2cd82a3-9cec-46fb-8946-12a3dd30e21c",
+      "name": "Merge7"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取所有输入 items（每个 item 是一个行字典）\nconst items = $input.all();\n\n// 辅助函数：从字符串中提取数字部分（去除单位），保留原始数字格式\nfunction removeUnit(value) {\n  if (typeof value !== 'string') return value;\n  // 匹配数字：可选负号、数字及千分位逗号、可选小数点和后续数字\n  // 注意：不匹配百分号，只提取纯数字部分\n  const match = value.match(/-?[\\d,]+(?:\\.\\d+)?/);\n  if (match) {\n    return match[0]; // 返回数字字符串，保留千分位逗号和小数点\n  }\n  // 如果没有数字，返回空字符串（或原样，视情况）\n  return '';\n}\n\n// 处理每个 item\nconst processedItems = items.map(item => {\n  const row = item.json;\n  const newRow = {};\n  for (const [key, value] of Object.entries(row)) {\n    // 判断字段名是否包含括号（表示有单位）\n    if (key.includes('（') || key.includes('(')) {\n      // 有单位：去除单位（包括百分号），只保留数字部分\n      newRow[key] = removeUnit(value);\n    } else {\n      // 无单位：原样保留（包括百分号、文字等）\n      newRow[key] = value;\n    }\n  }\n  return { json: newRow };\n});\n\nreturn processedItems;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        10576
+      ],
+      "id": "8ffdb703-fd80-4328-a968-fe812d84115a",
+      "name": "单位处理"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n// 只保留非空对象（至少有一个键）\nconst valid = items.filter(item => Object.keys(item.json).length > 0);\nreturn valid;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2304,
+        10576
+      ],
+      "id": "a22dc800-e476-4365-af0b-faa11f446487",
+      "name": "清空空数据1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下用户要求中提取排序指令，输出JSON对象，包含by和order字段。若无排序指令，输出{}。\\n用户要求：{{ $node['转义用户要求1'].json.content }}\\n只输出JSON。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -96,
+        10448
+      ],
+      "id": "063a4454-c664-4dbd-9fb9-f69d52012525",
+      "name": "解析排序指令"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 需要处理的时间字段名列表（用于行字典）\nconst timeFields = [\"监测时间\", \"日期\", \"更新时间\", \"采集时间\"];\n\n// 标准化时间字符串为 YYYY-MM-DDT00:00:00\nfunction normalizeDate(value) {\n  if (typeof value !== 'string') return null;\n  const str = value.trim();\n  if (str === '') return null;\n\n  let year, month, day;\n\n  // 1. 匹配 YYYY年MM月DD日 或 YYYY年M月D日\n  let match = str.match(/(\\d{4})年(\\d{1,2})月(\\d{1,2})日/);\n  if (match) {\n    year = match[1];\n    month = match[2].padStart(2, '0');\n    day = match[3].padStart(2, '0');\n    return `${year}-${month}-${day}T00:00:00`;\n  }\n\n  // 2. 匹配 YYYY-MM-DD 或 YYYY/MM/DD 或 YYYY/M/D\n  match = str.match(/(\\d{4})[-\\/](\\d{1,2})[-\\/](\\d{1,2})/);\n  if (match) {\n    year = match[1];\n    month = match[2].padStart(2, '0');\n    day = match[3].padStart(2, '0');\n    return `${year}-${month}-${day}T00:00:00`;\n  }\n\n  // 3. 匹配 MM/DD/YYYY 或 M/D/YYYY\n  match = str.match(/(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  if (match) {\n    month = match[1].padStart(2, '0');\n    day = match[2].padStart(2, '0');\n    year = match[3];\n    return `${year}-${month}-${day}T00:00:00`;\n  }\n\n  // 4. 匹配 YYYYMMDD\n  match = str.match(/(\\d{4})(\\d{2})(\\d{2})/);\n  if (match) {\n    year = match[1];\n    month = match[2];\n    day = match[3];\n    return `${year}-${month}-${day}T00:00:00`;\n  }\n\n  return null;\n}\n\n// 深度遍历对象，将所有 start 和 end 字段（字符串）进行时间标准化\nfunction normalizeStartEnd(obj) {\n  if (!obj || typeof obj !== 'object') return;\n  if (Array.isArray(obj)) {\n    obj.forEach(item => normalizeStartEnd(item));\n    return;\n  }\n  for (let key in obj) {\n    if (key === 'start' && typeof obj[key] === 'string') {\n      const normalized = normalizeDate(obj[key]);\n      if (normalized) {\n        console.log(`标准化 start: ${obj[key]} -> ${normalized}`);\n        obj[key] = normalized;\n      }\n    } else if (key === 'end' && typeof obj[key] === 'string') {\n      const normalized = normalizeDate(obj[key]);\n      if (normalized) {\n        console.log(`标准化 end: ${obj[key]} -> ${normalized}`);\n        obj[key] = normalized;\n      }\n    } else if (typeof obj[key] === 'object') {\n      normalizeStartEnd(obj[key]);\n    }\n  }\n}\n\n// 获取输入\nconst input = $input.first().json;\nlet rowData = input.rowData || [];\nlet filter = input.filter || {};\n\n// 1. 标准化行字典中的时间字段\nconst processedRows = rowData.map(row => {\n  const newRow = { ...row };\n  for (const field of timeFields) {\n    const rawValue = row[field];\n    if (rawValue !== undefined && rawValue !== null) {\n      const normalized = normalizeDate(rawValue);\n      if (normalized !== null) {\n        newRow[`normalized_${field}`] = normalized;\n      }\n    }\n  }\n  return newRow;\n});\n\n// 2. 标准化筛选条件中的 start/end（深度遍历）\nnormalizeStartEnd(filter);\n\n// 输出\nreturn [{ json: { rowData: processedRows, filter: filter } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        10688
+      ],
+      "id": "7bf2b533-a089-4d26-a566-8cdd24d73b44",
+      "name": "统一时间"
+    },
+    {
+      "parameters": {
+        "amount": 0.01
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -464,
+        10048
+      ],
+      "id": "93bfd874-b2e3-40e8-a3ee-3fd3c6b10138",
+      "name": "Wait",
+      "webhookId": "2ac628f5-08a4-4524-a47a-f6b131255f24"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取第一个输入项\nconst firstItem = $input.first();\nif (!firstItem || !firstItem.json) {\n  return { json: { content: '' } };\n}\n\n// 提取 user_requirement 字段（可能在 body 中）\nconst userRequirement = firstItem.json.body?.user_requirement ?? '';\n\n// 转义控制字符：\\n -> \\\\n, \\r -> \\\\r, \\t -> \\\\t\nconst escaped = userRequirement\n  .replace(/\\\\/g, '\\\\\\\\')   // 先转义反斜杠本身（可选，但推荐）\n  .replace(/\\n/g, '\\\\n')\n  .replace(/\\r/g, '\\\\r')\n  .replace(/\\t/g, '\\\\t');\n\n// 输出供后续节点使用\nreturn { json: { content: escaped } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        10224
+      ],
+      "id": "05f8d53c-1884-497a-b622-7cae2d524bf8",
+      "name": "转义用户要求1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n// 只保留非空对象（至少有一个键）\nconst valid = items.filter(item => Object.keys(item.json).length > 0);\nreturn valid;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        9920
+      ],
+      "id": "a8c7b9b4-9e56-4f26-b425-d5b15e610f62",
+      "name": "清空空数据2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下文本中提取日期范围。如果存在“从A到B”或“A到B”这样的日期范围，输出JSON对象：{\\\"queries\\\":[{\\\"attribute\\\":{\\\"value_conditions\\\":[{\\\"attribute\\\":\\\"日期\\\",\\\"operator\\\":\\\"between\\\",\\\"start\\\":\\\"起始日期\\\",\\\"end\\\":\\\"结束日期\\\",\\\"type\\\":\\\"date\\\"}]}}]}。如果不存在任何日期范围，输出{\\\"queries\\\":[]}。只输出JSON，不要任何解释。\\n\\n文本：{{ $node['转义用户要求1'].json.content }}\"\n    }\n  ],\n  \"temperature\": 0,\n  \"response_format\": { \"type\": \"json_object\" }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -96,
+        10848
+      ],
+      "id": "4555f194-2e5b-43e9-bd5b-b06940338ac8",
+      "name": "解析筛选条件between"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -96,
+        10640
+      ],
+      "id": "eb551bf3-6a3e-4748-a75e-9edcfcbfa93f",
+      "name": "解析筛选指令"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========== 输入解析 ==========\nconst input = $input.first().json;\nlet rows = input.rowData;\nconst filter = input.filter;\n\nif (!filter || !filter.queries || filter.queries.length === 0) {\n  return rows.map(row => ({ json: row }));\n}\n\n// ========== 辅助函数 ==========\nfunction extractNumber(s) {\n  const match = String(s).match(/[\\d,]+\\.?\\d*/);\n  return match ? parseFloat(match[0].replace(/,/g, '')) : null;\n}\n\nfunction parseDate(d) {\n  const date = new Date(d);\n  return isNaN(date.getTime()) ? null : date;\n}\n\nfunction checkEntityValue(entityVal, cond) {\n  const op = cond.operator;\n  const typ = cond.type || 'numeric';\n  if (typ === 'numeric') {\n    const num = extractNumber(entityVal);\n    if (num === null) return false;\n    const target = cond.value;\n    if (op === '>') return num > target;\n    if (op === '<') return num < target;\n    if (op === '>=') return num >= target;\n    if (op === '<=') return num <= target;\n    if (op === '=') return num === target;\n    if (op === 'between') return num >= cond.start && num <= cond.end;\n    return false;\n  } else if (typ === 'date') {\n    const dateVal = parseDate(entityVal);\n    if (!dateVal) return false;\n    if (op === 'between') {\n      const startDate = parseDate(cond.start);\n      const endDate = parseDate(cond.end);\n      if (!startDate || !endDate) return false;\n      return dateVal >= startDate && dateVal <= endDate;\n    }\n    const targetDate = parseDate(cond.value);\n    if (!targetDate) return false;\n    if (op === '>') return dateVal > targetDate;\n    if (op === '<') return dateVal < targetDate;\n    if (op === '>=') return dateVal >= targetDate;\n    if (op === '<=') return dateVal <= targetDate;\n    if (op === '=') return dateVal.getTime() === targetDate.getTime();\n    return false;\n  } else {\n    const vs = String(entityVal).trim().toLowerCase();\n    const ts = String(cond.value).trim().toLowerCase();\n    if (op === '=') return vs === ts;\n    if (op === 'contains') return vs.includes(ts);\n    return false;\n  }\n}\n\nfunction checkAttributeValue(val, cond) {\n  const op = cond.operator;\n  const typ = cond.type || 'numeric';\n  \n  if (typ === 'numeric') {\n    const num = extractNumber(val);\n    if (num !== null) {\n      const target = cond.value;\n      if (op === '>') return num > target;\n      if (op === '<') return num < target;\n      if (op === '>=') return num >= target;\n      if (op === '<=') return num <= target;\n      if (op === '=') return Math.abs(num - target) < 1e-6;\n      if (op === 'between') return num >= cond.start && num <= cond.end;\n    }\n  } else if (typ === 'date') {\n    const dateVal = parseDate(val);\n    if (!dateVal) return false;\n    if (op === 'between') {\n      const startDate = parseDate(cond.start);\n      const endDate = parseDate(cond.end);\n      if (!startDate || !endDate) return false;\n      return dateVal >= startDate && dateVal <= endDate;\n    }\n    const targetDate = parseDate(cond.value);\n    if (!targetDate) return false;\n    if (op === '>') return dateVal > targetDate;\n    if (op === '<') return dateVal < targetDate;\n    if (op === '>=') return dateVal >= targetDate;\n    if (op === '<=') return dateVal <= targetDate;\n    if (op === '=') return dateVal.getTime() === targetDate.getTime();\n    return false;\n  }\n  \n  const vs = String(val).trim().toLowerCase();\n  const ts = String(cond.value).trim().toLowerCase();\n  if (op === '=') return vs === ts;\n  if (op === 'contains') return vs.includes(ts);\n  return false;\n}\n\nfunction isEntityMatch(entityVal, pattern, mode = 'include') {\n  const valLower = String(entityVal).toLowerCase();\n  const patLower = String(pattern).toLowerCase();\n  return valLower.includes(patLower);\n}\n\nfunction matchesQuery(row, query, entityColumn = '城市') {\n  // ========== 兼容扁平结构的日期筛选 ==========\n  // 如果 query.attribute 是字符串，且包含 start/end/type，则视为扁平条件\n  if (query.attribute && typeof query.attribute === 'string' && query.start && query.end && query.type === 'date') {\n    const val = row[query.attribute];\n    if (val === undefined) return false;\n    const dateVal = parseDate(val);\n    if (!dateVal) return false;\n    const startDate = parseDate(query.start);\n    const endDate = parseDate(query.end);\n    if (!startDate || !endDate) return false;\n    return dateVal >= startDate && dateVal <= endDate;\n  }\n  \n  // 原有标准结构处理\n  if (query.entity) {\n    const entityVal = row[entityColumn];\n    if (entityVal === undefined) return false;\n    if (query.entity.include && query.entity.include.length) {\n      let matched = false;\n      for (const inc of query.entity.include) {\n        if (isEntityMatch(entityVal, inc)) { matched = true; break; }\n      }\n      if (!matched) return false;\n    }\n    if (query.entity.exclude && query.entity.exclude.length) {\n      for (const exc of query.entity.exclude) {\n        if (isEntityMatch(entityVal, exc)) return false;\n      }\n    }\n    if (query.entity.value_conditions) {\n      for (const cond of query.entity.value_conditions) {\n        if (!checkEntityValue(entityVal, cond)) return false;\n      }\n    }\n  }\n  if (query.attribute && query.attribute.value_conditions) {\n    for (const cond of query.attribute.value_conditions) {\n      const val = row[cond.attribute];\n      if (val === undefined) return false;\n      if (!checkAttributeValue(val, cond)) return false;\n    }\n  }\n  return true;\n}\n\n// ========== 筛选执行 ==========\nconst matched = [];\nfor (const query of filter.queries) {\n  matched.push(...rows.filter(row => matchesQuery(row, query)));\n}\nconst seen = new Set();\nconst filteredRows = [];\nfor (const row of matched) {\n  const key = JSON.stringify(row, Object.keys(row).sort());\n  if (!seen.has(key)) {\n    seen.add(key);\n    filteredRows.push(row);\n  }\n}\n\nreturn filteredRows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        10688
+      ],
+      "id": "cf4c2e2f-bdb4-4382-a8f3-b8dd364a10ce",
+      "name": "用户要求处理节点1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取所有输入项\nconst items = $input.all();\nlet filter = null;\nconst rows = [];\n\n// 分离 filter 和行数据\nfor (const item of items) {\n  const data = item.json;\n  // 判断是否为 filter 对象（有 filter 字段且包含 queries）\n  if (data.filter && data.filter.queries !== undefined) {\n    filter = data.filter;\n  } else {\n    // 否则认为是行数据（可根据你的数据特征调整，例如有\"国家/地区\"或\"日期\"字段）\n    rows.push(data);\n  }\n}\n\n// 如果没有筛选条件或筛选条件为空，直接返回所有行\nif (!filter || !filter.queries || filter.queries.length === 0) {\n  return rows.map(row => ({ json: row }));\n}\n\n// 如果有筛选条件，则执行筛选逻辑（以下为示例，可根据需要保留或删除）\nfunction matchesRow(row, query) {\n  // 实体条件（示例：城市名包含）\n  if (query.entity && query.entity.include) {\n    const entityVal = row.城市名 || row.城市 || row[\"国家/地区\"];\n    if (!entityVal) return false;\n    if (!query.entity.include.some(inc => entityVal.includes(inc))) return false;\n  }\n  // 属性条件（示例：日期等于）\n  if (query.attribute && query.attribute.value_conditions) {\n    for (const cond of query.attribute.value_conditions) {\n      const attrVal = row[cond.attribute];\n      if (attrVal === undefined) return false;\n      if (cond.operator === '=' && cond.type === 'date') {\n        if (attrVal !== cond.value) return false;\n      }\n    }\n  }\n  return true;\n}\n\nconst matchedRows = rows.filter(row => {\n  for (const query of filter.queries) {\n    if (matchesRow(row, query)) return true;\n  }\n  return false;\n});\n\nreturn matchedRows.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1728,
+        10688
+      ],
+      "id": "24819b4c-6d4a-4cbe-9632-e4011950abdf",
+      "name": "用户要求处理2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const userRequirement = $input.first().json.content;\n\nconst requestBody = {\n  model: \"qwen-plus\",\n  messages: [\n    {\n      role: \"user\",\n      content: `从以下用户要求中提取筛选条件，输出 JSON 对象，包含 queries 数组。每个 query 代表一个独立的筛选条件（OR 关系）。\n\n每个 query 可包含：\n- entity: { include: [\"实体名\"] }\n- attribute: { value_conditions: [ { attribute: \"监测时间\", operator: \"=\", value: \"时间值\", type: \"date\" } ] }\n\n规则：\n- 如果用户要求中明确给出了城市名，提取到 entity.include。\n- 如果用户要求中明确给出了监测时间（精确到秒），提取到 attribute.value_conditions 中，operator 固定为 \"=\"。\n- 如果用户要求中没有监测时间，则不生成 attribute 部分。\n- 不要生成 between 操作符或范围条件。\n- 多个表/多个城市时，每个城市生成一个独立的 query。\n\n示例1（单个城市，无时间）：\n用户要求：\"表一：城市德州市\"\n输出：{\"queries\": [{\"entity\": {\"include\": [\"德州市\"]}}]}\n\n示例2（单个城市，有时间）：\n用户要求：\"表一：监测时间2025-11-25 09:00:00.0，城市德州市\"\n输出：{\"queries\": [{\"entity\": {\"include\": [\"德州市\"]}, \"attribute\": {\"value_conditions\": [{\"attribute\": \"监测时间\", \"operator\": \"=\", \"value\": \"2025-11-25 09:00:00.0\", \"type\": \"date\"}]}}]}\n\n示例3（多个城市，有时间）：\n用户要求：\"表一：监测时间2025-11-25 09:00:00.0，城市德州市；表二：监测时间2025-11-25 09:00:00.0，城市潍坊市；表三：监测时间2025-11-25 09:00:00.0，城市临沂市\"\n输出：{\"queries\": [{\"entity\": {\"include\": [\"德州市\"]}, \"attribute\": {\"value_conditions\": [{\"attribute\": \"监测时间\", \"operator\": \"=\", \"value\": \"2025-11-25 09:00:00.0\", \"type\": \"date\"}]}}, {\"entity\": {\"include\": [\"潍坊市\"]}, \"attribute\": {\"value_conditions\": [{\"attribute\": \"监测时间\", \"operator\": \"=\", \"value\": \"2025-11-25 09:00:00.0\", \"type\": \"date\"}]}}, {\"entity\": {\"include\": [\"临沂市\"]}, \"attribute\": {\"value_conditions\": [{\"attribute\": \"监测时间\", \"operator\": \"=\", \"value\": \"2025-11-25 09:00:00.0\", \"type\": \"date\"}]}}]}\n\n用户要求：${JSON.stringify(userRequirement)}\n\n只输出 JSON，不要任何解释。`\n    }\n  ],\n  temperature: 0,\n  response_format: { type: \"json_object\" }\n};\n\nreturn [{ json: requestBody }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        10416
+      ],
+      "id": "a581fec0-7f71-4d97-8e1c-49c689daa1ee",
+      "name": "前置要求"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 获取 AI 响应（假设输入是标准的 chat completion 格式）\nconst response = $input.first().json;\nconst content = response.choices?.[0]?.message?.content || \"\";\n\nif (!content) {\n  return [{ json: { filter: { queries: [] } } }];\n}\n\ntry {\n  let parsed = JSON.parse(content);\n  let filter = { queries: [] };\n\n  // 如果 parsed 直接包含 queries，则使用；否则尝试兼容其他格式\n  if (parsed.queries && Array.isArray(parsed.queries)) {\n    filter.queries = parsed.queries;\n  } else if (Array.isArray(parsed)) {\n    // 如果直接是数组，则包装成 { queries: [...] }\n    filter.queries = parsed;\n  } else {\n    // 无法识别，返回空筛选条件\n    console.warn(\"未知的 AI 输出格式\", content);\n    return [{ json: { filter } }];\n  }\n\n  // 可选：对 queries 进行清洗，例如确保每个 query 都有 entity 和 attribute 字段\n  for (const query of filter.queries) {\n    if (query.entity && query.entity.include && Array.isArray(query.entity.include)) {\n      // 可以在这里标准化城市名（例如去除空格、统一繁体等）\n      query.entity.include = query.entity.include.map(city => city.trim());\n    }\n    if (query.attribute && query.attribute.value_conditions) {\n      // 可以确保 value_conditions 中的 attribute 字段名与数据列名一致（如果需要映射）\n    }\n  }\n\n  return [{ json: { filter } }];\n} catch (e) {\n  console.error(\"解析 AI 响应失败\", e.message);\n  return [{ json: { filter: { queries: [] } } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        10640
+      ],
+      "id": "167c8561-d953-4fad-879c-898c4e5f576c",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "调用后端接口提取表头1": {
+      "main": [
+        [
+          {
+            "node": "存储原始表头",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "接收用户要求": {
+      "main": [
+        [
+          {
+            "node": "调用后端接口提取表头1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "转义用户要求",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "存储模板文件的路径1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "读取三元组数据": {
+      "main": [
+        [
+          {
+            "node": "excel行字典",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "三元组",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析扩展表头": {
+      "main": [
+        [
+          {
+            "node": "合并表头",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "提取唯一属性名": {
+      "main": [
+        [
+          {
+            "node": "Merge6",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "合并表头": {
+      "main": [
+        [
+          {
+            "node": "存储扩展表头",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "第一次属性映射": {
+      "main": [
+        [
+          {
+            "node": "反转映射",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "反转映射": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Merge7",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "计算未匹配属性名": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "第二次属性映射2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "return 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "第二次属性映射2": {
+      "main": [
+        [
+          {
+            "node": "净化第二次映射",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "净化第二次映射": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "存储原始表头": {
+      "main": [
+        [
+          {
+            "node": "读取三元组数据",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "存储扩展表头": {
+      "main": [
+        [
+          {
+            "node": "Merge6",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "合并映射": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "构建行数据节点": {
+      "main": [
+        [
+          {
+            "node": "Merge5",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "准备Agent输入节点": {
+      "main": [
+        [
+          {
+            "node": "统一时间",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "裁剪表头节点": {
+      "main": [
+        [
+          {
+            "node": "清空空数据1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "构建行数据节点",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "准备Agent输入节点",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge3": {
+      "main": [
+        [
+          {
+            "node": "裁剪表头节点",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge4": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "存储模板文件的路径1": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "调用填充API2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript19": {
+      "main": [
+        [
+          {
+            "node": "调用填充API2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "清空空数据",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "转义用户要求": {
+      "main": [
+        [
+          {
+            "node": "转义用户要求1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "三元组": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "excel行字典": {
+      "main": [
+        [
+          {
+            "node": "Merge5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge5": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 3
+          },
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "return 0": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清空空数据": {
+      "main": [
+        [
+          {
+            "node": "合并映射",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "return ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "清空空数据2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "return ": {
+      "main": [
+        [
+          {
+            "node": "Merge5",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge6": {
+      "main": [
+        [
+          {
+            "node": "第一次属性映射",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge7": {
+      "main": [
+        [
+          {
+            "node": "计算未匹配属性名",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "单位处理": {
+      "main": [
+        [
+          {
+            "node": "Merge4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清空空数据1": {
+      "main": [
+        [
+          {
+            "node": "单位处理",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析排序指令": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "统一时间": {
+      "main": [
+        [
+          {
+            "node": "用户要求处理节点1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "解析扩展表头",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "转义用户要求1": {
+      "main": [
+        [
+          {
+            "node": "解析排序指令",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "解析筛选条件between",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "解析扩展表头",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "前置要求",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清空空数据2": {
+      "main": [
+        [
+          {
+            "node": "提取唯一属性名",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析筛选条件between": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "解析筛选指令": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "用户要求处理节点1": {
+      "main": [
+        [
+          {
+            "node": "用户要求处理2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "用户要求处理2": {
+      "main": [
+        [
+          {
+            "node": "Merge3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "前置要求": {
+      "main": [
+        [
+          {
+            "node": "解析筛选指令",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v0",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "3f4aab1a-8214-495e-a4c9-7f49e765f1de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "01f693e4815f9d6bf768b5df026258ed73398b439469bf8feb38337fb0c423df"
+  },
+  "id": "2YJkaqp0I9TXEa3N",
+  "tags": [
+    {
+      "updatedAt": "2026-04-17T04:24:57.329Z",
+      "createdAt": "2026-04-17T04:24:57.329Z",
+      "id": "Sl7xdKcYprydovzG",
+      "name": "LLM_n8n"
+    }
+  ]
+}

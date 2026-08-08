@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pandas
+openpyxl
+python-docx
+Pillow
+markdown
+beautifulsoup4
+streamlit
+requests
+python-multipart

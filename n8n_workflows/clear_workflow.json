@@ -1,0 +1,145 @@
+{
+  "name": "clear_flow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "A23_Clear_data",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "697ff2ff-21aa-46aa-bdca-ee6e060e3582",
+      "name": "Webhook",
+      "webhookId": "8ceadbd4-c15f-4096-b5f6-97c05df90307"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/clear_knowledge",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        112,
+        0
+      ],
+      "id": "821f65d5-245e-465f-8832-01ac5c937d0f",
+      "name": "清除知识库内容"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 直接给前端组装它想要的格式\nreturn {\n  json: {\n    \"success\": true,\n    \"message\": \"知识库已彻底清空\",\n    \"preview_data\": []  // 这个空数组最重要，前端靠它来清空画面\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        0
+      ],
+      "id": "0b997c81-a350-4cd5-9cbc-3fa98875b0af",
+      "name": "返回给前端"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        0
+      ],
+      "id": "43bfd31b-1526-4305-a8e4-0e49ddc45274",
+      "name": "前端返回“已成功清除”"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "清除知识库内容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "清除知识库内容": {
+      "main": [
+        [
+          {
+            "node": "返回给前端",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "返回给前端": {
+      "main": [
+        [
+          {
+            "node": "前端返回“已成功清除”",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "10b69cc1-2fd8-4736-a355-5244fb900c83",
+  "meta": {
+    "instanceId": "01f693e4815f9d6bf768b5df026258ed73398b439469bf8feb38337fb0c423df"
+  },
+  "id": "jo3pvvcCDSQ2TP3A",
+  "tags": [
+    {
+      "updatedAt": "2026-04-17T04:24:57.329Z",
+      "createdAt": "2026-04-17T04:24:57.329Z",
+      "id": "Sl7xdKcYprydovzG",
+      "name": "LLM_n8n"
+    }
+  ]
+}
