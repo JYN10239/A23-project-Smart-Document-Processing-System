@@ -3,12 +3,19 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Version](https://img.shields.io/badge/version-1.0.0-green.svg)
 ![Docker](https://img.shields.io/badge/docker-supported-blue.svg)
+![Award](https://img.shields.io/badge/Award-National%20Third%20Prize-gold.svg)
+
+🏆 **2026 年中国大学生服务外包创新创业大赛 · 国家三等奖**
+
+**National Third Prize — 2026 China College Students' Service Outsourcing Innovation and Entrepreneurship Competition**
 
 [English](#english) · [简体中文](#简体中文)
 
 ## English
 
-*2026 Service Outsourcing Innovation and Entrepreneurship Competition*
+This project was awarded the National Third Prize in the 2026 China College Students' Service Outsourcing Innovation and Entrepreneurship Competition.
+
+Designed for automated processing of heterogeneous documents from multiple sources, the system integrates large language models (LLMs), low-code workflow orchestration, and a microservices architecture to deliver an end-to-end pipeline for document parsing, semantic information extraction, field mapping, and automated template filling.*
 
 Upload a document and describe the information you need in plain language. The system extracts the relevant values, maps them to fields in a business template, and fills in the template for you to review.
 
@@ -85,9 +92,9 @@ A23-Smart-Document-Processing/
 
 ## 简体中文
 
-*2026 服务外包创新创业大赛参赛项目*
+本项目荣获 2026 年中国大学生服务外包创新创业大赛国家三等奖。
 
-上传文档，用自然语言说明要提取哪些信息、填到哪里。系统会从原文中提取相应内容，匹配业务模板中的字段，自动填入数据，并展示结果供你核对。
+项目面向多源异构文档的自动化处理需求，融合大语言模型、低代码工作流编排与微服务架构，实现从非结构化文档解析、语义信息提取、字段映射到业务模板自动填充的端到端处理流程。
 
 **指令示例**
 
