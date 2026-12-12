@@ -16,22 +16,22 @@
 
 ### 🌟 Key Features
 
-* **📦 Cloud-Native Microservices Architecture**
+* **Cloud-Native Microservices Architecture**
   Utilizes Docker Compose to achieve a "three-in-one" automated deployment of frontend interaction, logic orchestration, and algorithm engine, ensuring high environment consistency and service availability.
-* **🧠 Low-Code Orchestration**
+* **Low-Code Orchestration**
   Deeply integrates **n8n** as the central orchestration brain, supporting visual scheduling, flexible scaling, and real-time monitoring of complex business logic.
-* **📄 Heterogeneous Data Parsing**
+* **Heterogeneous Data Parsing**
   A self-developed high-performance backend parsing engine based on **FastAPI**, deeply supporting accurate parsing of various unstructured and semi-structured data such as `.docx`, `.xlsx`, `.md`, and `.txt`.
-* **🤖 AI-Driven Extraction**
+* **AI-Driven Extraction**
   Seamlessly connects with Large Language Models (e.g., Qwen) to achieve intelligent intent recognition, complex data cleaning, and precise field mapping based on natural language instructions.
 
-### 🏗️ System Architecture
+### 🖥️ System Architecture
 
 This system consists of three core components, achieving efficient inter-service communication via the Docker Bridge Network:
 
-* 🖥️ **Frontend (Streamlit)**: User interface. Responsible for file uploads, natural language requirement input, and real-time result preview.
-* ⚙️ **Orchestrator (n8n)**: Process scheduling center. Responsible for Webhook listening, AI intent routing, and cross-service task distribution.
-* 🛠️ **Backend Engine (FastAPI)**: Core calculation layer. Focuses on executing high-intensity document parsing, table header extraction, and automated template filling algorithms.
+* **Frontend (Streamlit)**: User interface. Responsible for file uploads, natural language requirement input, and real-time result preview.
+* **Orchestrator (n8n)**: Process scheduling center. Responsible for Webhook listening, AI intent routing, and cross-service task distribution.
+* **Backend Engine (FastAPI)**: Core calculation layer. Focuses on executing high-intensity document parsing, table header extraction, and automated template filling algorithms.
 
 ### 🚀 Quick Start (One-Click Deployment)
 
@@ -52,9 +52,9 @@ docker-compose up -d --build
 #### 3. Service Access Ports
 | Component | Access URL | Core Purpose |
 | :--- | :--- | :--- |
-| 🎨 **Frontend** | `http://localhost:8501` | **Main demo entry**, document processing interaction |
-| 🧠 **Orchestrator (n8n)** | `http://localhost:8081` | View workflow execution, node status, and logs |
-| 🔌 **Backend API** | `http://localhost:8000/docs` | View engine health status and Swagger API docs |
+| **Frontend** | `http://localhost:8501` | **Main demo entry**, document processing interaction |
+| **Orchestrator (n8n)** | `http://localhost:8081` | View workflow execution, node status, and logs |
+| **Backend API** | `http://localhost:8000/docs` | View engine health status and Swagger API docs |
 
 ### ⚙️ Critical Configuration
 
@@ -93,31 +93,30 @@ A23-Smart-Document-Processing/
 
 ### 🌟 核心亮点
 
-* **📦 分布式微服务架构 (Cloud-Native Microservices)**
+* **分布式微服务架构**
   采用 Docker Compose 实现前端交互、逻辑编排、算法引擎的“三位一体”自动化部署，保证了环境的高度一致性与服务的高可用性。
-* **🧠 低代码逻辑编排 (Low-Code Orchestration)**
+* **低代码逻辑编排**
   深度集成 **n8n** 作为中台大脑，支持复杂业务逻辑的可视化调度、灵活扩展与实时运行监控。
-* **📄 异构文档深度兼容 (Heterogeneous Data Parsing)**
-  自研基于 **FastAPI** 的高性能后端解析引擎，深度支持 `.docx`, `.xlsx`, `.md`, `.txt` 等多种非结构化及半结构化数据的精准解析。
-* **🤖 AI 驱动的智能提取 (AI-Driven Extraction)**
-  无缝对接大语言模型（如通义千问 Qwen），实现基于自然语言指令的智能意图识别、复杂数据清洗与字段的精确映射。
+* **异构文档深度兼容**
+  使用**FastAPI** 的高性能后端解析引擎，深度支持 `.docx`, `.xlsx`, `.md`, `.txt` 等多种非结构化及半结构化数据的精准解析。
+* **AI 驱动的智能提取**
+  对接大语言模型（如通义千问 Qwen），实现基于自然语言指令的智能意图识别、复杂数据清洗与字段的精确映射。
 
-### 🏗️ 系统架构图
+### 🖥️ 系统架构图
 
 本系统由三大核心组件协同构成，通过 Docker 内部桥接网络 (Bridge Network) 实现微服务间的高效通信：
 
-* 🖥️ **Frontend (Streamlit)**：用户级操作界面。负责文件上传、自然语言需求输入及处理结果的实时预览。
-* ⚙️ **Orchestrator (n8n)**：流程调度中枢。负责 Webhook 监听、AI 意图识别流转及跨服务任务分发。
-* 🛠️ **Backend Engine (FastAPI)**：核心算子层。专注于执行高强度的文档解析、表头提取与模板自动化填充算法。
+* **Frontend (Streamlit)**：用户级操作界面。负责文件上传、自然语言需求输入及处理结果的实时预览。
+* **Orchestrator (n8n)**：流程调度中枢。负责 Webhook 监听、AI 意图识别流转及跨服务任务分发。
+* **Backend Engine (FastAPI)**：核心算子层。专注于执行高强度的文档解析、表头提取与模板自动化填充算法。
 
 ### 🚀 快速启动
 
 为了确保评阅专家测试环境的绝对一致性，系统强烈建议采用 **Docker 容器化**方案进行一键自动化部署。
 
 #### 1. 前置要求
-* 宿主机已安装 Docker 及 Docker Compose。
-* 已获取大语言模型（如通义千问）的 API Key。
-  * *(为方便评阅，我们在此提供测试专用 Key：`sk-e77fd6804a594292be1d15631cf41c58`)*
+* 已安装 Docker 及 Docker Compose
+* 已获取大语言模型（如通义千问）的 API Key
 
 #### 2. 部署命令
 在项目根目录下打开终端，执行以下命令：
@@ -129,9 +128,9 @@ docker-compose up -d --build
 #### 3. 服务访问入口
 | 组件 | 访问路径 | 核心用途 |
 | :--- | :--- | :--- |
-| 🎨 **前端界面 (Frontend)** | `http://localhost:8501` | **主演示入口**，进行文档处理交互操作 |
-| 🧠 **编排中台 (n8n)** | `http://localhost:8081` | 查看底层工作流运行轨迹、节点状态与日志 |
-| 🔌 **后端 API (FastAPI)** | `http://localhost:8000/docs` | 查看算法引擎健康状态与 Swagger 接口文档 |
+| **前端界面 (Frontend)** | `http://localhost:8501` | **主演示入口**，进行文档处理交互操作 |
+| **编排中台 (n8n)** | `http://localhost:8081` | 查看底层工作流运行轨迹、节点状态与日志 |
+| **后端 API (FastAPI)** | `http://localhost:8000/docs` | 查看算法引擎健康状态与 Swagger 接口文档 |
 
 ### ⚙️ 中台初始化配置
 
