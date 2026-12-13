@@ -72,10 +72,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -84,7 +80,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"qwen-plus\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下用户要求中提取需要扩展的表头属性（即那些**在原始表头中不存在**的约束属性名）。注意：原始表头中已经包含或近义的属性绝对不要输出。用户要求中的\\\\n和\\\\t是转义后的换行和制表符，请忽略它们，只关注文字内容。只输出JSON对象，键为\\\"extra\\\"，值为数组。\\n原始表头：{{ $node['调用后端接口提取表头1'].json.headers_data.headers }}\\n用户要求：{{ $node['转义用户要求1'].json.content }}\\n示例1：原始表头[\\\"城市\\\",\\\"GDP\\\"]，用户要求\\\"输出监测时间九点的数据\\\" → {\\\"extra\\\": [\\\"监测时间\\\"]}\\n示例2：用户要求中没有扩展属性 → {\\\"extra\\\": []}\\n只输出JSON，不要任何额外解释。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -130,10 +128,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -142,7 +136,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"你是一个数据映射专家。请将以下扩展表头匹配到最合适的已有属性名。\\n\\n规则：\\n1. 扩展表头中的**实体列**（如“城市”、“地点”）不应匹配任何属性名，直接输出 null。\\n2. 对于属性列（如“GDP（亿元）”、“监测时间”），从属性名列表中选择语义最接近的。如果找不到匹配，输出 null。\\n3. 输出JSON对象，键为表头，值为属性名或 null。\\n4. 只输出JSON，不要任何额外解释。\\n\\n扩展表头：{{ $input.all()[1].json.extendedHeaders }}\\n属性名列表：{{ $input.all()[0].json.attrs  }}\\n\\n输出示例：{\\\"城市\\\": null, \\\"GDP（亿元）\\\": \\\"GDP\\\", \\\"监测时间\\\": \\\"监测时间\\\"}\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -188,10 +184,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer ssk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -200,7 +192,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"请为以下每个属性名，从表头列表中选择一个最合适的表头。输出严格的 JSON 对象，键为属性名，值为表头。如果找不到匹配，值为 null。多个属性名可以匹配到同一个表头。注意1.语义最大原则，例如“一般公共预算支出”与“一般公共预算收入”虽字面相近，但语义完全不同，不应匹配 2.如果两个数据描述同一个事物的不同指标,如“一般公共预算收入同比增长”和“般公共预算收入”（虽都描述一般公共预算收入,但前者是比率,后者是绝对值）不应匹配\\n属性名列表：{{ $node['计算未匹配属性名'].json.unmatchedAttrs }}\\n表头列表：{{ $node['存储原始表头'].json.headers_data.headers }}\\n只输出 JSON，不要包含任何解释、Markdown 标记或额外文本。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -661,10 +655,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -673,7 +663,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下用户要求中提取排序指令，输出JSON对象，包含by和order字段。若无排序指令，输出{}。\\n用户要求：{{ $node['转义用户要求1'].json.content }}\\n只输出JSON。\"\n    }\n  ],\n  \"response_format\": { \"type\": \"json_object\" }\n}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -745,10 +737,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -757,7 +745,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={\n  \"model\": \"qwen-max\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"从以下文本中提取日期范围。如果存在“从A到B”或“A到B”这样的日期范围，输出JSON对象：{\\\"queries\\\":[{\\\"attribute\\\":{\\\"value_conditions\\\":[{\\\"attribute\\\":\\\"日期\\\",\\\"operator\\\":\\\"between\\\",\\\"start\\\":\\\"起始日期\\\",\\\"end\\\":\\\"结束日期\\\",\\\"type\\\":\\\"date\\\"}]}}]}。如果不存在任何日期范围，输出{\\\"queries\\\":[]}。只输出JSON，不要任何解释。\\n\\n文本：{{ $node['转义用户要求1'].json.content }}\"\n    }\n  ],\n  \"temperature\": 0,\n  \"response_format\": { \"type\": \"json_object\" }\n}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -776,10 +766,6 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer sk-e77fd6804a594292be1d15631cf41c58"
-            },
-            {
               "name": "Content-Type",
               "value": "application/json"
             }
@@ -788,7 +774,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ $json }}",
-        "options": {}
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
